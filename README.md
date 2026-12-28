@@ -178,10 +178,11 @@ Full documentation is available at [https://thec0dewriter.github.io/xeries](http
 
 `xeries` is developed under the **[xeries-labs](https://github.com/xeries-labs)** Spec-Driven Development (SDD) program, governed by [`xeries-labs/xeries-governance`](https://github.com/xeries-labs/xeries-governance) (mounted in this repo as a git submodule at `.specify/`). Before contributing or asking an AI agent to work on this codebase, please read:
 
-- [`AGENTS.md`](./AGENTS.md) — the entry point for human and AI contributors.
+- [`AGENTS.md`](./AGENTS.md) — command-first agent contract (setup, lint, test, always / ask / never).
 - `.specify/memory/constitution.md` — binding program rules (after `git submodule update --init`).
 - `.specify/memory/roadmap.md` — the program-wide roadmap (xeries + xeries-bench).
 - [`docs/contributing-sdd.md`](./docs/contributing-sdd.md) — full SDD workflow walkthrough (also rendered in the docs site).
+- [`docs/pr-walkthrough.md`](./docs/pr-walkthrough.md) — 3-minute human PR review checklist (advisory pilot).
 
 Backfilled specifications for the existing public surface live under [`specs/001-…`](./specs/) through [`specs/007-…`](./specs/). New features (e.g. `008-shapiq-explainer`) start with a `spec.md` from `.specify/templates/spec-template.md` and follow the constitution's gates.
 
@@ -232,9 +233,40 @@ uv sync --group docs
 uv run mkdocs serve
 ```
 
+CI also runs `uv run ruff format --check src tests` and the marked pytest selection in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+## Repository layout
+
+```
+xeries/
+├── .specify/           # governance submodule (do not edit here)
+├── .github/            # CI and Copilot shims
+├── .cursor/            # Cursor Spec Kit skills
+├── specs/NNN-<slug>/   # SDD artefacts (Home repo: xeries)
+├── src/xeries/         # library
+├── tests/              # unit, integration, notebook tests
+├── docs/               # MkDocs site
+├── examples/           # runnable notebooks / scripts
+└── pyproject.toml
+```
+
+## Public surface map
+
+Consult the matching spec before changing these contracts. Names exported from `src/xeries/__init__.py` are public; anything else is internal.
+
+| Module | What it owns | Backfilled spec |
+| --- | --- | --- |
+| `xeries.core` | `BaseExplainer`, `BasePartitioner`, `ModelProtocol`, `FeatureImportanceResult`, type aliases | `specs/001-core-contracts` |
+| `xeries.partitioners` | `ManualPartitioner`, `TreePartitioner` | `specs/002-partitioners` |
+| `xeries.importance.permutation` | `ConditionalPermutationImportance` | `specs/003-conditional-permutation-importance` |
+| `xeries.adapters` | `BaseAdapter`, `SklearnAdapter`, `SkforecastAdapter`, `from_skforecast` | `specs/004-framework-adapters` |
+| `xeries.importance.shap` | `ConditionalSHAP` | `specs/005-conditional-shap` |
+| `xeries.hierarchy` | `HierarchyDefinition`, `HierarchicalAggregator`, `HierarchicalExplainer`, `HierarchicalResult` | `specs/006-hierarchical-explainer` |
+| `xeries.visualization` | `plot_importance_*`, `plot_shap_*`, `plot_hierarchy_*` | `specs/007-visualization` |
+
 ## Contributing
 
-Contributions are welcome under the project's Spec-Driven Development workflow. **Read [`AGENTS.md`](./AGENTS.md) and [`docs/contributing-sdd.md`](./docs/contributing-sdd.md) before starting** — they describe the constitution gates, the spec → plan → tasks flow, and the Repo-scope rules (e.g. why `lightgbm` belongs in `xeries-bench`, not here).
+Contributions are welcome under the project's Spec-Driven Development workflow. **Read [`AGENTS.md`](./AGENTS.md) and [`docs/contributing-sdd.md`](./docs/contributing-sdd.md) before starting.** `AGENTS.md` carries the commands and boundaries. The SDD page carries the spec → plan → tasks flow and repo-scope rules (for example why `lightgbm` belongs in `xeries-bench`). Reviewers use [`docs/pr-walkthrough.md`](./docs/pr-walkthrough.md).
 
 Short version:
 
