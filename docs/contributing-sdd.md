@@ -2,7 +2,7 @@
 
 `xeries` is part of the **[xeries-labs](https://github.com/xeries-labs)** Spec-Driven Development (SDD) program. The constitution, the program-wide roadmap, and the spec / plan / tasks templates all live in a single governance repository, [`xeries-labs/xeries-governance`](https://github.com/xeries-labs/xeries-governance), and are consumed here as a git submodule mounted at `.specify/`.
 
-This page is the contributor-facing companion to [`AGENTS.md`](https://github.com/xeries-labs/xeries/blob/main/AGENTS.md). Read it before opening a non-trivial PR.
+This page is the contributor-facing companion to [`AGENTS.md`](https://github.com/xeries-labs/xeries/blob/main/AGENTS.md). Read it before opening a non-trivial PR. Agent commands and always / ask / never boundaries live in `AGENTS.md`; this page holds the workflow, slash commands, and submodule bump recipe.
 
 ## The five binding principles
 
@@ -99,11 +99,13 @@ Each of these is also gated in CI.
 
 ### 5. Open the PR
 
-The PR description should at minimum link to the spec(s), summarise the change, and call out any "Needs justification" entries from the Constitution Check.
+The PR description should at minimum link to the spec(s), summarise the change, and call out any "Needs justification" entries from the Constitution Check. Use the repository pull request template. Reviewers then run the 3-minute checklist in [`pr-walkthrough.md`](pr-walkthrough.md). Review comments stay advisory during the pilot described in [`review-pilot.md`](review-pilot.md).
 
-## Slash commands (Copilot)
+## Slash commands
 
-If you are running through GitHub Copilot, the `.github/prompts/` shims map the Spec Kit 0.8 slash commands onto this repo. The most useful ones during a contribution:
+The same Spec Kit 0.8 workflow is wired for two agent back-ends. Both target `.specify/`.
+
+GitHub Copilot uses dotted names via `.github/prompts/` and `.github/agents/`:
 
 - `/speckit.specify` — author a new `spec.md` from the template.
 - `/speckit.plan` — produce `plan.md` and run the Constitution Check.
@@ -112,7 +114,22 @@ If you are running through GitHub Copilot, the `.github/prompts/` shims map the 
 - `/speckit.checklist` — quality checklist for a spec or plan.
 - `/speckit.analyze` — cross-artefact consistency audit.
 
-Other agents (Cursor, Claude, etc.) read the same workflows from `.github/agents/*.agent.md`.
+Cursor Agent uses hyphenated names via `.cursor/skills/speckit-<cmd>/SKILL.md`:
+
+- `/speckit-specify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`, `/speckit-checklist`, `/speckit-analyze`, plus `/speckit-constitution`, `/speckit-clarify`, and `/speckit-taskstoissues`.
+
+Other agents can read those shim files directly.
+
+## Repository map
+
+| Path | Role |
+| --- | --- |
+| `.specify/` | Governance submodule. Edit in `xeries-governance`, then bump the pin. |
+| `specs/NNN-<slug>/` | Per-feature SDD artefacts. Home repo: `xeries`. |
+| `src/xeries/` | Library. Public exports are listed in `src/xeries/__init__.py`. |
+| `tests/` | Unit, integration, and notebook tests. |
+| `docs/` | MkDocs site. |
+| `.github/`, `.cursor/` | Per-agent shims. Keep them out of `src/`, `tests/`, and `docs/`. |
 
 ## Upgrading the governance submodule
 

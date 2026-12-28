@@ -112,6 +112,8 @@ nav:
       - Visualization: api/visualization.md
   - Contributing:
       - Spec-Driven Development: contributing-sdd.md
+      - PR walkthrough: pr-walkthrough.md
+      - Review pilot: review-pilot.md
 
 extra:
   social:

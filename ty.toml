@@ -2,9 +2,9 @@
 python-version = "3.10"
 
 [rules]
-invalid-return-type = "warn"
+invalid-explicit-return = "warn"
 invalid-argument-type = "warn"
-unresolved-attribute = "warn"
+missing-attribute = "warn"
 unresolved-reference = "warn"
 
 [analysis]
