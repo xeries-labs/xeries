@@ -1,6 +1,6 @@
 site_name: xeries
 site_description: Conditional Feature Importance for Multi-Time Series Forecasting
-site_url: https://xeries-labs.github.io/xeries
+site_url: https://docs.xeries.tech/
 repo_url: https://github.com/xeries-labs/xeries
 repo_name: xeries-labs/xeries
 
@@ -70,26 +70,46 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
+  - How-to:
+      - Overview: howto/index.md
+      - Partitioning: howto/partitioning.md
+      - Conditional permutation: howto/conditional-permutation.md
+      - Conditional SHAP: howto/conditional-shap.md
+      - Adapters: howto/adapters.md
+      - Hierarchical rollup: howto/hierarchical-rollup.md
+      - Plots: howto/plots.md
   - Architecture:
-      - Overview: architecture/structure.md
-      - API Structure: architecture/api_structure.md
-      - Inheritance Diagrams: architecture/inheritance_diagrams.md
+      - Overview: architecture/index.md
+      - Core: architecture/core.md
+      - Partitioners: architecture/partitioners.md
+      - Importance: architecture/importance.md
+      - Adapters: architecture/adapters.md
+      - Hierarchy: architecture/hierarchy.md
+      - Visualization: architecture/visualization.md
   - Tutorials:
       - Quickstart: tutorials/quickstart.md
   - Examples:
+      - Overview: examples/README.md
       - Quickstart:
           - Basic Usage: examples/quickstart/01_basic_usage.ipynb
       - Conditional Permutation:
           - Per-Series Importance: examples/conditional_permutation/01_per_series_importance.ipynb
           - Exogenous Features: examples/conditional_permutation/02_exogenous_features.ipynb
           - Per-Series with Exogenous: examples/conditional_permutation/03_per_series_exog.ipynb
+          - Tree Partitioner: examples/conditional_permutation/04_tree_partitioner.ipynb
       - Integrations:
           - Skforecast: examples/integrations/01_skforecast.ipynb
+      - Hierarchical:
+          - Hierarchical Demand Forecasting: examples/hierarchical/01_hierarchical_demand_forecasting.ipynb
+          - Per-Series SHAP: examples/hierarchical/02_per_series_shap.ipynb
   - API Reference:
       - Overview: api/reference.md
       - Importance: api/importance.md
+      - Conditional SHAP: api/conditional-shap.md
       - Partitioners: api/partitioners.md
       - Adapters: api/adapters.md
+      - Hierarchy: api/hierarchy.md
+      - Visualization: api/visualization.md
   - Contributing:
       - Spec-Driven Development: contributing-sdd.md
 

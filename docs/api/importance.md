@@ -9,14 +9,11 @@ This module contains the feature importance calculation methods.
       show_root_heading: true
       show_source: true
       members:
-        - __init__
-        - compute
+        - explain
+        - explain_per_series
 
-## Planned Methods
+Conditional SHAP has its own page: [Conditional SHAP](conditional-shap.md).
 
-The following importance methods are planned for future releases and are not part of the current release:
+## Not in this release
 
-- Conditional SHAP
-- SHAP-IQ
-- Feature Dropping
-- Causal Feature Importance
+SHAP-IQ, feature dropping, and causal importance are not in this release.

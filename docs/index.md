@@ -1,76 +1,34 @@
-# Xeries
+# xeries manual
 
-**Time Series Explainability & Conditional Permutation Feature Importance**
+This is the manual for the `xeries` library. It documents the public API that ships in this release: install it, then follow a guide, a notebook, or the API pages.
 
-A Python library for generalized time series explainability in multi-time series forecasting, supporting feature importance, SHAP, and causal methods.
-
-## Overview
-
-When using global models for multi-time series forecasting, standard feature importance methods can produce misleading results because they fail to respect the conditional nature of series-dependent features (like lags and series identifiers). This leads to unrealistic data permutations and unreliable insights.
-
-**xeries** addresses this challenge by providing a generalized approach:
-
-- **Generic Explainability Architecture**: A unified foundation for multiple interpretation methodologies
-- **Conditional Permutation Importance**: Permutes features only within meaningful subgroups
-- **Tree-Based cs-PFI**: Automatically learns homogeneous subgroups using decision trees
-- **Manual Grouping**: Use domain knowledge to define custom permutation groups
-- **Planned Methods**: Conditional SHAP, SHAP-IQ, feature dropping, and causal feature importance are planned for future releases
-- **Framework Integration**: Works with skforecast
-
-## Installation
+## Install
 
 ```bash
 pip install xeries
 ```
 
-Or with UV:
+With uv:
 
 ```bash
 uv add xeries
 ```
 
-For skforecast integration:
+The skforecast adapter is an extra:
 
 ```bash
 pip install xeries[skforecast]
 ```
 
-## Quick Example
+## In this release
 
-```python
-import xeries
-from sklearn.ensemble import RandomForestRegressor
+Shipped: partitioners, conditional permutation importance, conditional SHAP, scikit-learn and skforecast adapters, hierarchical rollup, and plots.
 
-# Assume you have a trained model and data
-explainer = xeries.ConditionalPermutationImportance(
-    model=model,
-    metric='mse',
-    strategy='auto'  # Uses tree-based cs-PFI
-)
+SHAP-IQ, feature dropping, and causal importance are not in this release.
 
-result = explainer.explain(X, y, features=['lag_1', 'lag_2', 'day_of_week'])
-print(result.to_dataframe())
-```
+## Read next
 
-## Key Concepts
-
-### Series-Dependent Features
-
-In multi-series forecasting, many features are intrinsically tied to their series:
-
-- **Autoregressive lags**: `lag_1` for Product A is meaningless for Product B
-- **Rolling statistics**: A 7-day rolling mean is series-specific
-- **Series identifiers**: Explicitly tell the model which series a row belongs to
-- **Exogenous features**: May have different distributions across series (e.g., price, promotion)
-
-### Why Conditional Importance?
-
-Standard permutation importance shuffles feature values across the entire dataset, potentially pairing a lag from "Product A" with a target from "Product B". This creates nonsensical data and invalid importance scores.
-
-**Conditional importance** constrains permutations within subgroups where the permutation makes sense, preserving the data's structural integrity.
-
-## Next Steps
-
-- [Getting Started](getting-started.md): Detailed setup and first steps
-- [Quickstart Tutorial](tutorials/quickstart.md): End-to-end example with skforecast
-- [API Reference](api/reference.md): Complete API documentation
+- [Getting started](getting-started.md) covers installation and the first explainer calls.
+- [How-to guides](howto/index.md) show the smallest working call for each shipped workflow.
+- [Examples](examples/README.md) are the notebooks under `examples/`.
+- [API reference](api/reference.md) is the mkdocstrings listing of the public surface.
