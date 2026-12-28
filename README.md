@@ -8,7 +8,10 @@
 
 **Time Series eXplainability (XAI) for Forecasting**
 
-A comprehensive Python library for explainability and interpretability in multi-time series forecasting. **xeries** provides multiple explanation methods—including conditional permutation importance, SHAP, feature dropping, and causal analysis—through a unified API for understanding forecast decisions.
+**Project:** [xeries.tech](https://xeries.tech)  
+**Documentation:** [docs.xeries.tech](https://docs.xeries.tech)
+
+A Python library for conditional feature importance in multi-series forecasting. **xeries** ships conditional permutation importance, conditional SHAP, hierarchical rollup, and plots through one public API.
 
 ## Why xeries?
 
@@ -21,25 +24,28 @@ Explaining and interpreting multi-time series forecasts is challenging:
 3. **Lack of temporal and comparative insights**: Understanding performance across time windows, detecting significance, and comparing methods are difficult without custom tools.
 
 **xeries** addresses these gaps with:
-- **Conditional explanations** that respect data structure
-- **A focused CPI workflow** for current production use
-- **A roadmap for future explanation methods**
-- **A simple API** for current cs-PFI workflows
+- **Conditional explanations** that permute or attribute features inside meaningful subgroups
+- **Conditional SHAP** for local and global attributions on multi-series models
+- **Hierarchical rollup** so the same explanation can be read at each level of a series hierarchy
+- **Plots** for importance, SHAP, and hierarchy results
+- **Adapters** for scikit-learn estimators and skforecast multi-series forecasters
 
 ## Features
 
-### 📊 Current Capability
+### 📊 Current capability
 
-- **Conditional Permutation Importance (cs-PFI)**: Permute features only within meaningful subgroups
-  - Auto-discover groups using decision trees
-  - Define custom groups based on domain knowledge
+- **Conditional Permutation Importance (cs-PFI)**: permute features only within meaningful subgroups
+  - Auto-discover groups with a decision tree (`TreePartitioner`)
+  - Define groups from domain knowledge (`ManualPartitioner`)
+- **Conditional SHAP**: SHAP values with an explainer chosen from the model (`TreeExplainer`, `LinearExplainer`, `KernelExplainer`, or `DeepExplainer`)
+- **Hierarchical rollup**: `HierarchicalExplainer` aggregates a base explanation up a series hierarchy
+- **Plots**: bar, heatmap, per-series, and hierarchy figures from the result objects
 
-### 🛣️ Planned Roadmap
+### 🛣️ Not in this release
 
-- **Conditional SHAP**: Planned for a future release
-- **SHAP-IQ**: Planned for a future release
-- **Feature Dropping**: Planned for a future release
-- **Causal Feature Importance**: Planned for a future release
+- **SHAP-IQ**
+- **Feature Dropping**
+- **Causal Feature Importance**
 
 ### 📡 Framework Adapters
 
@@ -50,15 +56,12 @@ Explaining and interpreting multi-time series forecasts is challenging:
 ### 📈 Visualization
 
 Ready-to-use plotting utilities for feature importance and temporal analysis.
-- **Publication-Ready Plots**:
+- **Publication-ready plots**:
   - Feature importance bar charts
   - Heatmaps comparing multiple methods or conditions
   - Per-series and method-comparison plots
-- **Jupyter Integration**: Works seamlessly in notebooks
-
-> **Dashboard / HTML reports** (Jinja2-templated reports, interactive widgets, method-comparison
-> dashboards) moved to the sibling `xeries-labs/xeries-dashboard` repo per governance v1.2.0.
-> See roadmap row `specs/013-dashboard`.
+  - Hierarchy bar, violin, heatmap, summary, and tree plots
+- **Jupyter integration**: works in notebooks
 
 ## Installation
 
@@ -82,11 +85,13 @@ pip install xeries[skforecast]
 
 | Method | Status | Use Case | Notes |
 |--------|--------|----------|-------|
-| **Conditional Permutation Importance** | Available | Default choice; fast & interpretable | Auto/manual grouping with tree-based or manual partitioning |
-| **Conditional SHAP** | Planned | Local & global explanations | Future release |
-| **SHAP-IQ** | Planned | Feature interactions | Future release |
-| **Feature Dropping** | Planned | Complementary to importance | Future release |
-| **Causal Feature Importance** | Planned | Treatment effects | Future release |
+| **Conditional Permutation Importance** | Available | Default choice; fast and interpretable | Auto or manual grouping |
+| **Conditional SHAP** | Available | Local and global attributions | Explainer chosen from the model |
+| **Hierarchical rollup** | Available | Importance at each level of a series hierarchy | `HierarchicalExplainer` |
+| **Plots** | Available | Bar, heatmap, SHAP, and hierarchy figures | `xeries.visualization` |
+| **SHAP-IQ** | Not in this release | Feature interactions | |
+| **Feature Dropping** | Not in this release | Complementary to importance | |
+| **Causal Feature Importance** | Not in this release | Treatment effects | |
 
 ## Quick Start
 
@@ -161,18 +166,30 @@ results = {'Auto': result_auto, 'Manual': result_manual}
 fig, ax = plot_importance_heatmap(results)
 ```
 
-## Planned Methods
+### Conditional SHAP and hierarchical rollup
 
-The following methods are planned for future releases and are not part of the current release:
+```python
+from xeries import ConditionalSHAP, HierarchicalExplainer, HierarchyDefinition, plot_hierarchy_bar
 
-- Conditional SHAP
-- SHAP-IQ
-- Feature Dropping
-- Causal Feature Importance
+# Fit `model` on the feature columns. `series_col` is left out of the SHAP matrix.
+shap_explainer = ConditionalSHAP(model, X_train, series_col='level')
+shap_result = shap_explainer.explain(X_test)
+
+hierarchy = HierarchyDefinition(
+    levels=['state', 'store'],
+    columns=['state_id', 'store_id'],
+)
+rolled = HierarchicalExplainer(shap_explainer, hierarchy).explain(X_test)
+fig, ax = plot_hierarchy_bar(rolled, level='global')
+```
+
+## Not in this release
+
+SHAP-IQ, feature dropping, and causal importance are not in this release.
 
 ## Documentation
 
-Full documentation is available at [https://thec0dewriter.github.io/xeries](https://thec0dewriter.github.io/xeries)
+The library manual is at [https://docs.xeries.tech](https://docs.xeries.tech). The project site is [https://xeries.tech](https://xeries.tech).
 
 ## Spec-Driven Development
 

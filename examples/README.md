@@ -6,9 +6,10 @@ This directory contains Jupyter notebooks demonstrating how to use xeries, organ
 
 ```
 examples/
-├── quickstart/           # Getting started examples
+├── quickstart/               # Getting started examples
 ├── conditional_permutation/  # Conditional permutation importance
-└── integrations/         # Framework integrations
+├── integrations/             # Framework integrations
+└── hierarchical/             # Hierarchical rollup and per-series SHAP
 ```
 
 
@@ -35,6 +36,12 @@ examples/
 |----------|-------------|--------------|
 | [01_skforecast.ipynb](integrations/01_skforecast.ipynb) | Integration with skforecast | `xeries[skforecast]` |
 
+### Hierarchical
+
+| Notebook | Description | Dependencies |
+|----------|-------------|--------------|
+| [01_hierarchical_demand_forecasting.ipynb](hierarchical/01_hierarchical_demand_forecasting.ipynb) | Roll conditional SHAP up a state / store / product hierarchy | `xeries[skforecast]` |
+| [02_per_series_shap.ipynb](hierarchical/02_per_series_shap.ipynb) | Per-series conditional SHAP and hierarchy plots | `xeries[skforecast]`, lightgbm |
 
 ## Running the Notebooks
 
