@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -27,12 +28,12 @@ class BasePartitioner(ABC):
     """
 
     @abstractmethod
-    def fit(self, X: pd.DataFrame, feature: str) -> BasePartitioner:
+    def fit(self, X: pd.DataFrame, feature: str | Sequence[str]) -> BasePartitioner:
         """Fit the partitioner to the data.
 
         Args:
             X: Input features DataFrame.
-            feature: The feature to condition on.
+            feature: Feature name or sequence of grouped feature names to condition on.
 
         Returns:
             Self for method chaining.
@@ -51,12 +52,12 @@ class BasePartitioner(ABC):
         """
         ...
 
-    def fit_get_groups(self, X: pd.DataFrame, feature: str) -> NDArray[np.intp]:
+    def fit_get_groups(self, X: pd.DataFrame, feature: str | Sequence[str]) -> NDArray[np.intp]:
         """Fit and return groups in one step.
 
         Args:
             X: Input features DataFrame.
-            feature: The feature to condition on.
+            feature: Feature name or sequence of grouped feature names to condition on.
 
         Returns:
             Array of group labels.

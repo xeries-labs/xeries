@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 import numpy as np
@@ -40,12 +41,12 @@ class ManualPartitioner(BasePartitioner):
         self._fitted = False
         self._group_encoder: dict[Any, int] = {}
 
-    def fit(self, X: pd.DataFrame, feature: str) -> ManualPartitioner:
+    def fit(self, X: pd.DataFrame, feature: str | Sequence[str]) -> ManualPartitioner:
         """Fit the partitioner (encodes group labels to integers).
 
         Args:
             X: Input features DataFrame.
-            feature: The feature to condition on (not used for manual partitioner).
+            feature: Feature or group of features to condition on (unused by manual partitioner).
 
         Returns:
             Self for method chaining.

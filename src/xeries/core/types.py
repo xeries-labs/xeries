@@ -56,6 +56,7 @@ class FeatureImportanceResult(BaseResult):
     permuted_scores: dict[str, list[float]] = field(default_factory=dict)
     method: str = "permutation"
     n_repeats: int = 1
+    feature_groups: dict[str, list[str]] | None = None
 
     def to_dataframe(self) -> pd.DataFrame:
         """Convert results to a pandas DataFrame."""
