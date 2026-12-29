@@ -209,6 +209,10 @@ class SkforecastAdapter(BaseAdapter):
         """Return the number of lag features in the training matrix."""
         return len(self.get_lag_features())
 
+    def get_underlying_model(self) -> Any:
+        """Return the fitted estimator inside the wrapped skforecast forecaster."""
+        return self._fitted_estimator
+
 
 def from_skforecast(
     forecaster: Any,

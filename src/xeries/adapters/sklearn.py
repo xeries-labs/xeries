@@ -59,3 +59,7 @@ class SklearnAdapter(BaseAdapter):
     def get_series_column(self) -> str:
         """Return the configured series identifier column name."""
         return self._series_col
+
+    def get_underlying_model(self) -> Any:
+        """Return the wrapped scikit-learn compatible estimator."""
+        return self.model

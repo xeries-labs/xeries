@@ -16,6 +16,16 @@ Plot helpers in `xeries.visualization`. Each function returns a matplotlib figur
 
 ::: xeries.visualization.plots.plot_shap_summary
 
+## SHAP-IQ Interactions
+
+::: xeries.visualization.interaction_plots.plot_interaction_heatmap
+
+::: xeries.visualization.interaction_plots.plot_interaction_bar
+
+::: xeries.visualization.interaction_plots.plot_interaction_network
+
+::: xeries.visualization.interaction_plots.plot_transient_interactions
+
 ## Hierarchy
 
 ::: xeries.visualization.hierarchy_plots.plot_hierarchy_bar

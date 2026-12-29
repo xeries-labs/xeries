@@ -106,6 +106,7 @@ nav:
       - Overview: api/reference.md
       - Importance: api/importance.md
       - Conditional SHAP: api/conditional-shap.md
+      - SHAP-IQ: api/shapiq.md
       - Partitioners: api/partitioners.md
       - Adapters: api/adapters.md
       - Hierarchy: api/hierarchy.md

@@ -5,6 +5,7 @@ from xeries.core.types import (
     ArrayLike,
     FeatureImportanceResult,
     GroupLabels,
+    InteractionValuesResult,
     ModelProtocol,
 )
 
@@ -14,5 +15,6 @@ __all__ = [
     "BasePartitioner",
     "FeatureImportanceResult",
     "GroupLabels",
+    "InteractionValuesResult",
     "ModelProtocol",
 ]

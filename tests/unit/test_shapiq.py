@@ -27,7 +27,7 @@ def _make_panel_df(n_per_series: int = 40, seed: int = 42) -> tuple[pd.DataFrame
     for code, _name in enumerate(["A", "B", "C"]):
         lag_1 = rng.normal(10.0 + 2.0 * code, 1.5, size=n_per_series)
         promo = (rng.random(n_per_series) < 0.35).astype(float)
-        weekend = (dates.dayofweek >= 5).astype(float)
+        weekend = (dates.day_of_week >= 5).astype(float)
         # Positive synergy for A (code=0), negative for B (code=1), none for C (code=2)
         synergy = (2.5 if code == 0 else (-2.0 if code == 1 else 0.0)) * promo * weekend
         y = 0.6 * lag_1 + (1.5 if code == 0 else 0.5) * promo + 1.0 * weekend + synergy
@@ -59,7 +59,7 @@ def _make_skforecast_p6_setup(
     dates = pd.date_range("2022-01-01", periods=n_days, freq="D")
     promo_a = ((np.arange(n_days) % 14) < 7).astype(int)
     promo_b = ((np.arange(n_days) % 14) >= 7).astype(int)
-    weekend = (dates.dayofweek >= 5).astype(int)
+    weekend = (dates.day_of_week >= 5).astype(int)
 
     series = {
         "product_a": pd.Series(

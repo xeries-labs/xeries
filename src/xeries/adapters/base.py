@@ -59,3 +59,16 @@ class BaseAdapter(ABC):
             Name of the series identifier column.
         """
         ...
+
+    def get_underlying_model(self) -> Any:
+        """Return the underlying fitted estimator wrapped by this adapter.
+
+        Concrete adapters that wrap a framework-specific estimator (e.g.
+        ``SklearnAdapter``, ``SkforecastAdapter``) override this method so
+        tree-native explainers such as ``ConditionalSHAPIQ`` can inspect the
+        estimator directly. Defaults to returning ``self``.
+
+        Returns:
+            The unwrapped estimator, or ``self`` if none is wrapped.
+        """
+        return self

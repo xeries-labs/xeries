@@ -13,7 +13,8 @@ This module contains the feature importance calculation methods.
         - explain_per_series
 
 Conditional SHAP has its own page: [Conditional SHAP](conditional-shap.md).
+SHAP-IQ interaction explanations have their own page: [SHAP-IQ](shapiq.md).
 
 ## Not in this release
 
-SHAP-IQ, feature dropping, and causal importance are not in this release.
+Feature dropping and causal importance are not in this release.

@@ -6,6 +6,7 @@ The public surface, split so each symbol is documented on one page.
 
 - [ConditionalPermutationImportance](importance.md) shuffles features inside subgroups and returns a `FeatureImportanceResult`.
 - [Conditional SHAP](conditional-shap.md) documents `ConditionalSHAP` and `SHAPResult`.
+- [SHAP-IQ](shapiq.md) documents `ConditionalSHAPIQ` and `InteractionValuesResult`.
 
 ## Partitioners
 
@@ -21,7 +22,7 @@ The public surface, split so each symbol is documented on one page.
 
 ## Visualization
 
-- [Visualization](visualization.md) documents the importance, SHAP, and hierarchy plot helpers.
+- [Visualization](visualization.md) documents the importance, SHAP, SHAP-IQ interaction, and hierarchy plot helpers.
 
 ## Result types
 
@@ -31,4 +32,4 @@ The public surface, split so each symbol is documented on one page.
 
 ## Not in this release
 
-SHAP-IQ, feature dropping, and causal importance are not in this release.
+Feature dropping and causal importance are not in this release.

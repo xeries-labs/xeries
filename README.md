@@ -38,12 +38,12 @@ Explaining and interpreting multi-time series forecasts is challenging:
   - Auto-discover groups with a decision tree (`TreePartitioner`)
   - Define groups from domain knowledge (`ManualPartitioner`)
 - **Conditional SHAP**: SHAP values with an explainer chosen from the model (`TreeExplainer`, `LinearExplainer`, `KernelExplainer`, or `DeepExplainer`)
+- **SHAP-IQ (`ConditionalSHAPIQ`)**: exact TreeSHAP-IQ and model-agnostic `TabularExplainer` for pairwise, higher-order, and transient feature interactions (`xeries[shapiq]`)
 - **Hierarchical rollup**: `HierarchicalExplainer` aggregates a base explanation up a series hierarchy
-- **Plots**: bar, heatmap, per-series, and hierarchy figures from the result objects
+- **Plots**: bar, heatmap, per-series, SHAP-IQ interaction, and hierarchy figures from the result objects
 
 ### 🛣️ Not in this release
 
-- **SHAP-IQ**
 - **Feature Dropping**
 - **Causal Feature Importance**
 
@@ -60,6 +60,7 @@ Ready-to-use plotting utilities for feature importance and temporal analysis.
   - Feature importance bar charts
   - Heatmaps comparing multiple methods or conditions
   - Per-series and method-comparison plots
+  - SHAP-IQ interaction heatmap, bar, network, and transient timeline plots
   - Hierarchy bar, violin, heatmap, summary, and tree plots
 - **Jupyter integration**: works in notebooks
 
@@ -87,9 +88,9 @@ pip install xeries[skforecast]
 |--------|--------|----------|-------|
 | **Conditional Permutation Importance** | Available | Default choice; fast and interpretable | Auto or manual grouping |
 | **Conditional SHAP** | Available | Local and global attributions | Explainer chosen from the model |
+| **SHAP-IQ** | Available | Pairwise & transient feature interactions | `ConditionalSHAPIQ` via `xeries[shapiq]` |
 | **Hierarchical rollup** | Available | Importance at each level of a series hierarchy | `HierarchicalExplainer` |
-| **Plots** | Available | Bar, heatmap, SHAP, and hierarchy figures | `xeries.visualization` |
-| **SHAP-IQ** | Not in this release | Feature interactions | |
+| **Plots** | Available | Bar, heatmap, SHAP, interaction, and hierarchy figures | `xeries.visualization` |
 | **Feature Dropping** | Not in this release | Complementary to importance | |
 | **Causal Feature Importance** | Not in this release | Treatment effects | |
 
@@ -185,7 +186,7 @@ fig, ax = plot_hierarchy_bar(rolled, level='global')
 
 ## Not in this release
 
-SHAP-IQ, feature dropping, and causal importance are not in this release.
+Feature dropping and causal importance are not in this release.
 
 ## Documentation
 

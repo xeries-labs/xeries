@@ -55,6 +55,7 @@ from xeries.core import (
     BasePartitioner,
     FeatureImportanceResult,
     GroupLabels,
+    InteractionValuesResult,
     ModelProtocol,
 )
 from xeries.hierarchy import (
@@ -63,7 +64,11 @@ from xeries.hierarchy import (
     HierarchicalResult,
     HierarchyDefinition,
 )
-from xeries.importance import ConditionalPermutationImportance, ConditionalSHAP
+from xeries.importance import (
+    ConditionalPermutationImportance,
+    ConditionalSHAP,
+    ConditionalSHAPIQ,
+)
 from xeries.partitioners import ManualPartitioner, TreePartitioner
 from xeries.visualization import (
     plot_hierarchy_bar,
@@ -76,8 +81,12 @@ from xeries.visualization import (
     plot_importance_comparison,
     plot_importance_heatmap,
     plot_importance_per_series,
+    plot_interaction_bar,
+    plot_interaction_heatmap,
+    plot_interaction_network,
     plot_shap_bar,
     plot_shap_summary,
+    plot_transient_interactions,
 )
 
 __all__ = [
@@ -89,6 +98,7 @@ __all__ = [
     # Importance methods
     "ConditionalPermutationImportance",
     "ConditionalSHAP",
+    "ConditionalSHAPIQ",
     "FeatureImportanceResult",
     "GroupLabels",
     # Hierarchical importance
@@ -96,6 +106,7 @@ __all__ = [
     "HierarchicalExplainer",
     "HierarchicalResult",
     "HierarchyDefinition",
+    "InteractionValuesResult",
     # Partitioners
     "ManualPartitioner",
     "ModelProtocol",
@@ -118,6 +129,11 @@ __all__ = [
     "plot_importance_comparison",
     "plot_importance_heatmap",
     "plot_importance_per_series",
+    # Interaction visualization
+    "plot_interaction_bar",
+    "plot_interaction_heatmap",
+    "plot_interaction_network",
     "plot_shap_bar",
     "plot_shap_summary",
+    "plot_transient_interactions",
 ]
