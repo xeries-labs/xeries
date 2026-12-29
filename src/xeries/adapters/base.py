@@ -72,3 +72,12 @@ class BaseAdapter(ABC):
             The unwrapped estimator, or ``self`` if none is wrapped.
         """
         return self
+
+    def get_series_transformers(self) -> dict[Any, Any]:
+        """Return per-series target transformers fitted by the framework, if any.
+
+        Returns:
+            Dictionary mapping series identifiers (and/or encoded codes) to fitted
+            scikit-learn compatible transformers. Empty dict by default.
+        """
+        return {}

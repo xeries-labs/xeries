@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pandas as pd
 
 from xeries.core.base import AttributionExplainer
-from xeries.core.types import ModelProtocol, SHAPResult
+from xeries.core.types import ModelProtocol, ScaleSpace, SHAPResult
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -23,45 +24,29 @@ class ConditionalSHAP(AttributionExplainer):
     This explainer computes SHAP values with support for multiple SHAP explainer
     types and flexible background data strategies:
 
-    - **Tree models** (LightGBM, XGBoost, RandomForest): Uses TreeExplainer for
+    - **Tree models** (LightGBM, XGBoost, RandomForest — directly or wrapped in
+      ``SklearnAdapter`` / ``SkforecastAdapter``): Uses ``TreeExplainer`` for
       fast batch computation without background data.
-    - **Other models**: Uses KernelExplainer with series-specific or global
+    - **Other models**: Uses ``KernelExplainer`` with series-specific or global
       background data.
 
     Supports both:
-    - `explain()`: Full dataset computation with series tracking
-    - `explain_per_series()`: Separate computation for each series
+    - ``explain()``: Full dataset computation with series tracking (and optional
+      exact affine back-transformation via ``output_scale="original"``)
+    - ``explain_per_series()``: Separate computation for each series
 
     Example with tree model (auto-detected):
         >>> explainer = ConditionalSHAP(lgb_model, X_train, series_col='level')
         >>> result = explainer.explain(X_test)  # Fast batch computation
         >>> print(result.mean_abs_shap())
 
-    Example with kernel explainer:
-        >>> explainer = ConditionalSHAP(
-        ...     model, X_train,
-        ...     series_col='level',
-        ...     explainer_type='kernel',
-        ...     background_strategy='series'  # Series-specific backgrounds
-        ... )
+    Example with scaled skforecast adapter in original demand units:
+        >>> explainer = ConditionalSHAP(adapter, X_train, output_scale='original')
         >>> result = explainer.explain(X_test)
-
-    Example per-series analysis:
-        >>> results = explainer.explain_per_series(X_test)
-        >>> for series_id, result in results.items():
-        ...     print(f"{series_id}: {result.mean_abs_shap()}")
-
-    Example with hierarchical aggregation:
-        >>> from xeries.hierarchy import HierarchyDefinition, HierarchicalExplainer
-        >>> hierarchy = HierarchyDefinition(
-        ...     levels=['state', 'store'],
-        ...     columns=['state_id', 'store_id']
-        ... )
-        >>> hierarchical = HierarchicalExplainer(explainer, hierarchy)
-        >>> result = hierarchical.explain(X_test, include_raw=True)
     """
 
     SUPPORTED_EXPLAINER_TYPES = ("tree", "linear", "kernel", "deep", "auto")
+    SUPPORTED_OUTPUT_SCALES = ("model", "original")
 
     def __init__(
         self,
@@ -73,33 +58,61 @@ class ConditionalSHAP(AttributionExplainer):
         explainer: Any = None,
         background_strategy: BackgroundStrategy = "series",
         random_state: int | None = None,
+        *,
+        series_scalers: Mapping[Any, Any] | Any | None = None,
+        output_scale: ScaleSpace = "model",
     ) -> None:
         """Initialize the conditional SHAP explainer.
 
         Args:
-            model: A model with a predict method.
+            model: A model or ``BaseAdapter`` with a ``predict`` method.
             background_data: Full dataset to sample background from.
             series_col: Column or index level containing series identifiers.
             n_background_samples: Number of background samples per series/cohort.
-            explainer_type: Type of SHAP explainer to use:
-                - 'auto': Auto-detect based on model type (recommended)
-                - 'tree': Use TreeExplainer (fast, for tree-based models)
-                - 'kernel': Use KernelExplainer (slow, model-agnostic)
-                - 'linear': Use LinearExplainer (for linear models)
-                - 'deep': Use DeepExplainer (for neural networks)
+            explainer_type: Type of SHAP explainer to use (``'auto'``, ``'tree'``,
+                ``'kernel'``, ``'linear'``, or ``'deep'``).
             explainer: Pre-created SHAP explainer instance. If provided,
-                explainer_type is ignored.
-            background_strategy: How to select background data:
-                - 'series': Use series-specific background for each row
-                - 'global': Use global background sampled from all data
+                ``explainer_type`` is ignored.
+            background_strategy: How to select background data (``'series'`` or ``'global'``).
             random_state: Random seed for reproducibility.
+            series_scalers: Optional fitted affine scaler or per-series mapping
+                ``{series_id: scaler}``. When omitted and ``model`` exposes
+                ``get_series_transformers()`` (e.g. ``SkforecastAdapter``),
+                transformers are extracted automatically.
+            output_scale: ``"model"`` (default, raw model target space) or
+                ``"original"`` (back-transform attributions into original target
+                units using exact affine scaling).
         """
+        if output_scale not in self.SUPPORTED_OUTPUT_SCALES:
+            raise ValueError(
+                f"Unsupported output_scale '{output_scale}'. "
+                f"Choose from {self.SUPPORTED_OUTPUT_SCALES}."
+            )
+
         super().__init__(model, background_data, random_state)
         self.series_col = series_col
         self.n_background_samples = n_background_samples
         self.explainer_type = explainer_type
         self.background_strategy = background_strategy
+        self.output_scale: ScaleSpace = output_scale
         self._external_explainer = explainer
+
+        unwrap = getattr(model, "get_underlying_model", None)
+        self._raw_model: Any = unwrap() if callable(unwrap) else model
+        self._series_code_to_name: dict[int, Any] = self._extract_series_code_mapping(model)
+
+        if series_scalers is not None:
+            self.series_scalers: Mapping[Any, Any] | Any | None = series_scalers
+        else:
+            get_tf = getattr(model, "get_series_transformers", None)
+            extracted = get_tf() if callable(get_tf) else {}
+            self.series_scalers = extracted if extracted else None
+
+        if self.output_scale == "original" and self.series_scalers is None:
+            raise ValueError(
+                "output_scale='original' requires series_scalers or an adapter with "
+                "fitted transformer_series_ (via get_series_transformers())."
+            )
 
         self._rng = np.random.default_rng(random_state)
         self._shap: Any = None
@@ -109,6 +122,20 @@ class ConditionalSHAP(AttributionExplainer):
         self._is_batch_capable = False
 
         self._initialize()
+
+    @staticmethod
+    def _extract_series_code_mapping(model: Any) -> dict[int, Any]:
+        """Extract ordinal code -> series name mapping from a skforecast adapter if present."""
+        forecaster = getattr(model, "forecaster", None)
+        if forecaster is None:
+            return {}
+        encoding_mapping = getattr(forecaster, "encoding_mapping_", None)
+        if isinstance(encoding_mapping, dict):
+            return {int(code): name for name, code in encoding_mapping.items()}
+        series_names = getattr(forecaster, "series_names_in_", None)
+        if series_names is not None:
+            return {int(i): name for i, name in enumerate(series_names)}
+        return {}
 
     def _initialize(self) -> None:
         """Initialize the SHAP library and prepare backgrounds."""
@@ -138,7 +165,7 @@ class ConditionalSHAP(AttributionExplainer):
         if self.explainer_type != "auto":
             return self.explainer_type
 
-        return self._detect_explainer_type(self.model)
+        return self._detect_explainer_type(self._raw_model)
 
     def _detect_explainer_type(self, model: Any) -> ExplainerType:
         """Auto-detect the appropriate explainer type for a model."""
@@ -196,19 +223,19 @@ class ConditionalSHAP(AttributionExplainer):
         return any(t in explainer_name for t in ["tree", "linear", "deep", "gradient"])
 
     def _create_batch_explainer(self, explainer_type: ExplainerType) -> Any:
-        """Create a SHAP explainer for batch computation."""
+        """Create a SHAP explainer for batch computation using the unwrapped estimator."""
         shap = self._shap
 
         if explainer_type == "tree":
-            return shap.TreeExplainer(self.model)
+            return shap.TreeExplainer(self._raw_model)
         elif explainer_type == "linear":
             bg = self._get_global_background()
             feature_cols = self._infer_feature_names(bg)
-            return shap.LinearExplainer(self.model, bg[feature_cols])
+            return shap.LinearExplainer(self._raw_model, bg[feature_cols])
         elif explainer_type == "deep":
             bg = self._get_global_background()
             feature_cols = self._infer_feature_names(bg)
-            return shap.DeepExplainer(self.model, bg[feature_cols].values)
+            return shap.DeepExplainer(self._raw_model, bg[feature_cols].values)
         else:
             raise ValueError(f"Unsupported batch explainer type: {explainer_type}")
 
@@ -221,8 +248,8 @@ class ConditionalSHAP(AttributionExplainer):
             unique_series = series_ids.unique()
 
             for series_id in unique_series:
-                mask = series_ids == series_id
-                series_data = self.background_data[mask]
+                mask = (series_ids == series_id).to_numpy(dtype=bool)
+                series_data = self.background_data.loc[mask]
 
                 if len(series_data) > self.n_background_samples:
                     indices = self._rng.choice(
@@ -250,20 +277,45 @@ class ConditionalSHAP(AttributionExplainer):
         return self.background_data
 
     def _get_series_ids(self, X: pd.DataFrame) -> pd.Series:
-        """Extract series identifiers from DataFrame."""
+        """Extract series identifiers from DataFrame (decoding skforecast codes when available)."""
+        raw_series: pd.Series | None = None
+        used_encoded_col = False
+
         if isinstance(X.index, pd.MultiIndex) and self.series_col in X.index.names:
-            return X.index.get_level_values(self.series_col).to_series(index=X.index)
+            raw_series = X.index.get_level_values(self.series_col).to_series(index=X.index)
+        elif self.series_col in X.columns:
+            raw_series = X[self.series_col]
+            used_encoded_col = self.series_col == "_level_skforecast"
+        elif self.series_col == "level" and "_level_skforecast" in X.columns:
+            raw_series = X["_level_skforecast"]
+            used_encoded_col = True
 
-        if self.series_col in X.columns:
-            return X[self.series_col]
+        if raw_series is None:
+            raise KeyError(
+                f"Series column '{self.series_col}' not found in DataFrame columns or index"
+            )
 
-        if self.series_col == "level" and "_level_skforecast" in X.columns:
-            return X["_level_skforecast"]
-
-        raise KeyError(f"Series column '{self.series_col}' not found in DataFrame columns or index")
+        if used_encoded_col and self._series_code_to_name:
+            mapping = self._series_code_to_name
+            return raw_series.map(lambda v: mapping.get(int(v), v) if pd.notna(v) else v)
+        return raw_series
 
     def _infer_feature_names(self, X: pd.DataFrame) -> list[str]:
-        """Infer feature names from DataFrame, excluding non-numeric and series columns."""
+        """Infer feature names from the fitted estimator or DataFrame.
+
+        When the unwrapped estimator exposes ``feature_name_`` (LightGBM) or
+        ``feature_names_in_`` (scikit-learn) and all columns exist in ``X``,
+        uses that exact ordered feature list (preserving ``_level_skforecast``
+        when it is a model feature). Otherwise falls back to numeric columns
+        excluding ``series_col`` / ``_level_skforecast``.
+        """
+        for attr in ("feature_name_", "feature_names_in_"):
+            model_feats = getattr(self._raw_model, attr, None)
+            if model_feats is not None:
+                feat_list = [str(c) for c in model_feats]
+                if all(c in X.columns for c in feat_list):
+                    return feat_list
+
         exclude_cols = {self.series_col, "_level_skforecast"}
         if self.series_col == "level":
             exclude_cols.add("_level_skforecast")
@@ -279,6 +331,12 @@ class ConditionalSHAP(AttributionExplainer):
 
         return feature_names
 
+    def _apply_output_scale(self, result: SHAPResult) -> SHAPResult:
+        """Apply exact affine inverse transform when output_scale='original'."""
+        if self.output_scale == "original" and self.series_scalers is not None:
+            return result.inverse_transform(self.series_scalers)
+        return result
+
     def explain(
         self,
         X: pd.DataFrame,
@@ -293,7 +351,7 @@ class ConditionalSHAP(AttributionExplainer):
 
         Args:
             X: Instances to explain.
-            feature_names: Names of features. If None, auto-inferred from X.
+            feature_names: Names of features. If None, auto-inferred from model/X.
 
         Returns:
             SHAPResult containing SHAP values, base values, and series_ids.
@@ -304,9 +362,11 @@ class ConditionalSHAP(AttributionExplainer):
         series_ids = self._get_series_ids(X)
 
         if self._is_batch_capable:
-            return self._explain_batch(X, feature_names, series_ids)
+            result = self._explain_batch(X, feature_names, series_ids)
         else:
-            return self._explain_conditional(X, feature_names, series_ids)
+            result = self._explain_conditional(X, feature_names, series_ids)
+
+        return self._apply_output_scale(result)
 
     def _explain_batch(
         self,
@@ -518,7 +578,7 @@ class ConditionalSHAP(AttributionExplainer):
             else:
                 result = self._explain_series_conditional(X_series, feature_names, series_id)
 
-            results[series_id] = result
+            results[series_id] = self._apply_output_scale(result)
 
         return results
 

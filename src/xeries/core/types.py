@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias
@@ -16,6 +16,112 @@ if TYPE_CHECKING:
 
 ArrayLike = np.ndarray | pd.Series | pd.DataFrame
 GroupLabels = np.ndarray | pd.Series | list[Any]
+ScaleSpace = Literal["model", "original"]
+
+
+def _extract_affine_params(
+    scaler: Any,
+    *,
+    verify_affine: bool = True,
+) -> tuple[float, float]:
+    """Extract exact inverse affine parameters ``(slope, intercept)`` for a 1D scaler.
+
+    For an invertible affine target scaler :math:`y = s \\cdot z + b` (such as
+    ``StandardScaler``, ``MinMaxScaler``, ``RobustScaler``, ``MaxAbsScaler``),
+    probes ``scaler.inverse_transform`` at ``z in {-1, 0, 1, 2}`` so additive
+    attributions can be scaled by ``s`` alone while baseline predictions use
+    ``s * phi_0 + b``.
+
+    Raises:
+        ValueError: If ``scaler`` lacks ``inverse_transform`` or is non-affine
+            when ``verify_affine=True``.
+    """
+    if scaler is None:
+        return 1.0, 0.0
+
+    inv = getattr(scaler, "inverse_transform", None)
+    if not callable(inv):
+        raise ValueError(
+            f"Scaler of type '{type(scaler).__name__}' does not implement inverse_transform()."
+        )
+
+    probes = np.array([[-1.0], [0.0], [1.0], [2.0]], dtype=np.float64)
+    out = np.asarray(inv(probes), dtype=np.float64).reshape(-1)
+    if len(out) != 4 or not np.all(np.isfinite(out)):
+        raise ValueError(
+            f"Scaler '{type(scaler).__name__}' returned non-finite or unexpected output "
+            "from inverse_transform()."
+        )
+
+    y_neg1, y0, y1, y2 = float(out[0]), float(out[1]), float(out[2]), float(out[3])
+    intercept = y0
+    slope = y1 - y0
+
+    if verify_affine:
+        tol = 1e-6 * max(1.0, abs(slope), abs(y0), abs(y2))
+        if abs((y2 - y1) - slope) > tol or abs((y0 - y_neg1) - slope) > tol:
+            raise ValueError(
+                f"Transformer '{type(scaler).__name__}' is not affine; linear inverse "
+                "scaling of additive attributions preserves additivity only for affine "
+                "scalers (e.g. StandardScaler, MinMaxScaler, RobustScaler)."
+            )
+
+    return slope, intercept
+
+
+def _resolve_row_affine_params(
+    n_samples: int,
+    series_ids: pd.Series | None,
+    scalers: Mapping[Any, Any] | Any,
+    *,
+    verify_affine: bool = True,
+) -> tuple[NDArray[np.floating[Any]], NDArray[np.floating[Any]]]:
+    """Resolve per-sample ``(slopes, intercepts)`` arrays from a global or per-series scaler."""
+    if not isinstance(scalers, Mapping):
+        slope, intercept = _extract_affine_params(scalers, verify_affine=verify_affine)
+        return (
+            np.full(n_samples, slope, dtype=np.float64),
+            np.full(n_samples, intercept, dtype=np.float64),
+        )
+
+    if series_ids is None:
+        raise ValueError(
+            "Per-series scaler mapping provided, but series_ids is None on this result."
+        )
+
+    slopes = np.ones(n_samples, dtype=np.float64)
+    intercepts = np.zeros(n_samples, dtype=np.float64)
+
+    for sid in series_ids.unique():
+        scaler = None
+        found = False
+        candidates: list[Any] = [sid]
+        if isinstance(sid, np.integer):
+            candidates.append(int(sid))
+        elif isinstance(sid, str):
+            try:
+                candidates.append(int(sid))
+            except ValueError:
+                pass
+        candidates.append("_unknown_level")
+
+        for cand in candidates:
+            if cand in scalers:
+                scaler = scalers[cand]
+                found = True
+                break
+
+        if not found:
+            raise KeyError(
+                f"No scaler found for series_id '{sid}'. Available keys: {list(scalers.keys())}"
+            )
+
+        slope, intercept = _extract_affine_params(scaler, verify_affine=verify_affine)
+        mask = (series_ids == sid).to_numpy(dtype=bool)
+        slopes[mask] = slope
+        intercepts[mask] = intercept
+
+    return slopes, intercepts
 
 
 class ModelProtocol(Protocol):
@@ -47,6 +153,7 @@ class FeatureImportanceResult(BaseResult):
         permuted_scores: Dictionary mapping feature names to their permuted scores.
         method: The method used to compute importance ('permutation', 'shap', etc.).
         n_repeats: Number of permutation repeats used.
+        feature_groups: Optional mapping of group name to grouped column names.
     """
 
     feature_names: list[str]
@@ -79,6 +186,7 @@ class SHAPResult(BaseResult):
         feature_names: List of feature names.
         data: The input data used for explanation.
         series_ids: Optional series identifiers for each sample (for hierarchical aggregation).
+        scale_space: Target unit space (``"model"`` or ``"original"``).
     """
 
     shap_values: NDArray[np.floating[Any]]
@@ -86,6 +194,7 @@ class SHAPResult(BaseResult):
     feature_names: list[str]
     data: ArrayLike
     series_ids: pd.Series | None = None
+    scale_space: ScaleSpace = "model"
 
     def to_dataframe(self) -> pd.DataFrame:
         """Convert SHAP values to a pandas DataFrame.
@@ -130,6 +239,49 @@ class SHAPResult(BaseResult):
             result_data[series_id] = dict(zip(self.feature_names, mean_abs, strict=True))
 
         return pd.DataFrame(result_data).T
+
+    def inverse_transform(
+        self,
+        scalers: Mapping[Any, Any] | Any,
+        *,
+        verify_affine: bool = True,
+    ) -> SHAPResult:
+        """Back-transform SHAP values and base values into original target units.
+
+        Applies exact affine scaling so SHAP additivity is preserved:
+        - ``base_values`` transform with slope and intercept: ``s_s * base + b_s``.
+        - ``shap_values`` transform by slope only: ``s_s * shap_values`` (never
+          adding the scaler intercept).
+
+        Does not mutate ``self``.
+
+        Args:
+            scalers: Single fitted affine scaler (e.g. ``StandardScaler``,
+                ``MinMaxScaler``, ``RobustScaler``) or a mapping ``{series_id: scaler}``.
+            verify_affine: If True (default), verify linearity and raise
+                ``ValueError`` for non-affine transformers.
+
+        Returns:
+            New :class:`SHAPResult` in original target units (``scale_space="original"``).
+        """
+        n_samples = len(self.base_values)
+        slopes, intercepts = _resolve_row_affine_params(
+            n_samples,
+            self.series_ids,
+            scalers,
+            verify_affine=verify_affine,
+        )
+        new_base = slopes * np.asarray(self.base_values, dtype=np.float64) + intercepts
+        new_shap = slopes[:, np.newaxis] * np.asarray(self.shap_values, dtype=np.float64)
+
+        return SHAPResult(
+            shap_values=new_shap,
+            base_values=new_base,
+            feature_names=list(self.feature_names),
+            data=self.data,
+            series_ids=self.series_ids.copy() if self.series_ids is not None else None,
+            scale_space="original",
+        )
 
 
 def _aggregate_1d(
@@ -787,6 +939,70 @@ class InteractionValuesResult(BaseResult):
             series_ids=series_ids,
             timestamps=timestamps,
             metadata=dict(header.get("metadata", {})),
+        )
+
+    def inverse_transform(
+        self,
+        scalers: Mapping[Any, Any] | Any,
+        *,
+        verify_affine: bool = True,
+    ) -> InteractionValuesResult:
+        """Back-transform interaction values into original target units.
+
+        Applies exact affine scaling preserving Shapley interaction efficiency
+        (e.g. ``k-SII``):
+        - ``base_values`` transform with slope and intercept: ``s_s * base + b_s``.
+        - ``main_effects`` and every array in ``interaction_values`` transform
+          by slope only: ``s_s * values``.
+
+        Does not mutate ``self``.
+
+        Args:
+            scalers: Single fitted affine scaler or per-series mapping
+                ``{series_id: scaler}``.
+            verify_affine: If True (default), verify linearity and raise
+                ``ValueError`` for non-affine transformers.
+
+        Returns:
+            New :class:`InteractionValuesResult` with ``metadata["scale_space"] == "original"``.
+        """
+        slopes, intercepts = _resolve_row_affine_params(
+            self.n_samples,
+            self.series_ids,
+            scalers,
+            verify_affine=verify_affine,
+        )
+        new_base = slopes * self.base_values + intercepts
+        new_main = slopes[:, np.newaxis] * self.main_effects
+        new_interactions = {k: slopes * v for k, v in self.interaction_values.items()}
+
+        new_data: pd.DataFrame | ArrayLike | None = None
+        if isinstance(self.data, pd.DataFrame | pd.Series):
+            new_data = self.data.copy()
+        elif isinstance(self.data, np.ndarray):
+            new_data = self.data.copy()
+
+        new_ts: pd.Series | pd.Index | None = None
+        if isinstance(self.timestamps, pd.Index):
+            new_ts = self.timestamps.copy()
+        elif isinstance(self.timestamps, pd.Series):
+            new_ts = self.timestamps.copy()
+
+        new_meta = dict(self.metadata)
+        new_meta["scale_space"] = "original"
+
+        return InteractionValuesResult(
+            feature_names=list(self.feature_names),
+            index=self.index,
+            max_order=self.max_order,
+            min_order=self.min_order,
+            base_values=new_base,
+            main_effects=new_main,
+            interaction_values=new_interactions,
+            data=new_data,
+            series_ids=self.series_ids.copy() if self.series_ids is not None else None,
+            timestamps=new_ts,
+            metadata=new_meta,
         )
 
 

@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 import pandas as pd
 
 from xeries.core.base import AttributionExplainer
-from xeries.core.types import InteractionValuesResult, ModelProtocol
+from xeries.core.types import InteractionValuesResult, ModelProtocol, ScaleSpace
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -52,6 +52,7 @@ class ConditionalSHAPIQ(AttributionExplainer):
     SUPPORTED_EXPLAINER_TYPES: tuple[str, ...] = ("auto", "tree", "tabular")
     SUPPORTED_BACKGROUND_STRATEGIES: tuple[str, ...] = ("series", "global")
     SUPPORTED_IMPUTERS: tuple[str, ...] = ("marginal", "baseline", "conditional")
+    SUPPORTED_OUTPUT_SCALES: tuple[str, ...] = ("model", "original")
 
     def __init__(
         self,
@@ -71,6 +72,8 @@ class ConditionalSHAPIQ(AttributionExplainer):
         n_jobs: int | None = None,
         random_state: int | None = None,
         explainer: Any | None = None,
+        series_scalers: Mapping[Any, Any] | Any | None = None,
+        output_scale: ScaleSpace = "model",
     ) -> None:
         """Initialize the ConditionalSHAPIQ explainer.
 
@@ -97,6 +100,11 @@ class ConditionalSHAPIQ(AttributionExplainer):
             n_jobs: Number of parallel workers forwarded to ``explain_X``.
             random_state: Seed for ``np.random.default_rng`` (deterministic sampling).
             explainer: Optional pre-built ``shapiq`` explainer instance.
+            series_scalers: Optional fitted affine scaler or per-series dict
+                ``{series_id: scaler}``. Auto-extracted from ``model.get_series_transformers()``
+                when omitted.
+            output_scale: ``"model"`` (default) or ``"original"`` (back-transform
+                interactions into original target units via exact affine scaling).
 
         Raises:
             ImportError: If optional dependency ``shapiq`` is not installed.
@@ -111,6 +119,11 @@ class ConditionalSHAPIQ(AttributionExplainer):
             background_strategy=background_strategy,
             imputer=imputer,
         )
+        if output_scale not in self.SUPPORTED_OUTPUT_SCALES:
+            raise ValueError(
+                f"Unsupported output_scale '{output_scale}'. "
+                f"Choose from {self.SUPPORTED_OUTPUT_SCALES}."
+            )
 
         bg_for_base = background_data if background_data is not None else pd.DataFrame()
         super().__init__(model, bg_for_base, random_state)
@@ -127,11 +140,25 @@ class ConditionalSHAPIQ(AttributionExplainer):
         self.imputer: SHAPIQImputer = imputer
         self.budget = budget
         self.n_jobs = n_jobs
+        self.output_scale: ScaleSpace = output_scale
         self._external_explainer = explainer
 
         unwrap = getattr(model, "get_underlying_model", None)
         self._raw_model: Any = unwrap() if callable(unwrap) else model
         self._series_code_to_name: dict[int, Any] = self._extract_series_code_mapping(model)
+
+        if series_scalers is not None:
+            self.series_scalers: Mapping[Any, Any] | Any | None = series_scalers
+        else:
+            get_tf = getattr(model, "get_series_transformers", None)
+            extracted = get_tf() if callable(get_tf) else {}
+            self.series_scalers = extracted if extracted else None
+
+        if self.output_scale == "original" and self.series_scalers is None:
+            raise ValueError(
+                "output_scale='original' requires series_scalers or an adapter with "
+                "fitted transformer_series_ (via get_series_transformers())."
+            )
 
         self._shapiq: Any = None
         self._explainer: Any = None
@@ -479,7 +506,7 @@ class ConditionalSHAPIQ(AttributionExplainer):
         if self._resolved_type == "tree":
             X_np = X_eval[resolved_features].to_numpy(dtype=np.float64)
             ivs = self._explainer.explain_X(X_np, n_jobs=effective_n_jobs)
-            return self._assemble_result(
+            result = self._assemble_result(
                 ivs,
                 resolved_features,
                 X_eval,
@@ -487,15 +514,19 @@ class ConditionalSHAPIQ(AttributionExplainer):
                 timestamps,
                 effective_budget=None,
             )
+        else:
+            result = self._explain_tabular(
+                X_eval,
+                resolved_features,
+                series_ids,
+                timestamps,
+                budget=effective_budget,
+                n_jobs=effective_n_jobs,
+            )
 
-        return self._explain_tabular(
-            X_eval,
-            resolved_features,
-            series_ids,
-            timestamps,
-            budget=effective_budget,
-            n_jobs=effective_n_jobs,
-        )
+        if self.output_scale == "original" and self.series_scalers is not None:
+            return result.inverse_transform(self.series_scalers)
+        return result
 
     def _explain_tabular(
         self,

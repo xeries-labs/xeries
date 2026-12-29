@@ -213,6 +213,33 @@ class SkforecastAdapter(BaseAdapter):
         """Return the fitted estimator inside the wrapped skforecast forecaster."""
         return self._fitted_estimator
 
+    def get_series_transformers(self) -> dict[Any, Any]:
+        """Return fitted per-series target transformers from ``forecaster.transformer_series_``.
+
+        Transformers are keyed by decoded series names (and ``"_unknown_level"`` if
+        present) as well as integer ordinal codes from ``forecaster.encoding_mapping_``
+        so downstream inverse transformations work with either representation.
+
+        Returns:
+            Dictionary mapping series names and ordinal codes to fitted transformers.
+        """
+        raw = getattr(self.forecaster, "transformer_series_", None)
+        if not isinstance(raw, dict):
+            return {}
+
+        transformers: dict[Any, Any] = {}
+        for key, tr in raw.items():
+            if tr is not None:
+                transformers[key] = tr
+
+        encoding_mapping = getattr(self.forecaster, "encoding_mapping_", None)
+        if isinstance(encoding_mapping, dict):
+            for name, code in encoding_mapping.items():
+                if name in transformers:
+                    transformers[int(code)] = transformers[name]
+
+        return transformers
+
 
 def from_skforecast(
     forecaster: Any,
