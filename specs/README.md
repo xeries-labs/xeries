@@ -55,7 +55,7 @@ This repo contains both kinds:
 
 | Spec ID | Title | Status |
 | --- | --- | --- |
-| `008-shapiq-explainer` | `ConditionalSHAPIQ` — any-order Shapley **interactions** via `shapiq` (TreeSHAP-IQ for tree ensembles, fallback `TabularExplainer`). | Planned (active — article-driven) |
+| [`008-shapiq-explainer`](./008-shapiq-explainer/spec.md) | `ConditionalSHAPIQ` — any-order Shapley **interactions** via `shapiq` (TreeSHAP-IQ for tree ensembles, fallback `TabularExplainer`). | Active (article-driven — ICCCI 2026 P6) |
 
 See `.specify/memory/roadmap.md` for the full program roadmap, including
 specs whose Home repo is `xeries-bench` (e.g. `009-interaction-benchmark`).
