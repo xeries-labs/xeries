@@ -3,7 +3,7 @@ name = "xeries"
 dynamic = ["version"]
 description = "Forecasting explanations for global forecasters, with support for skforecast and more."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Mátyás Kuti-Kreszács", email = "kutikmatyas@gmail.com" }]
 maintainers = [{ name = "Mátyás Kuti-Kreszács", email = "kutikmatyas@gmail.com" }]
@@ -25,7 +25,6 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
@@ -62,9 +61,9 @@ notebooks = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/thec0dewriter/xeries"
-Documentation = "https://thec0dewriter.github.io/xeries"
-Repository = "https://github.com/thec0dewriter/xeries"
+Homepage = "https://github.com/xeries-labs/xeries"
+Documentation = "https://xeries-labs.github.io/xeries"
+Repository = "https://github.com/xeries-labs/xeries"
 DOI = "https://doi.org/10.5281/zenodo.19482748"
 
 [build-system]
@@ -79,7 +78,7 @@ packages = ["src/xeries"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 src = ["src", "tests"]
 
 [tool.ruff.lint]

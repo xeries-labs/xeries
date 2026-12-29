@@ -316,6 +316,13 @@ If you use this library in your research, please cite:
 
 ### Related Publications
 
+Research articles associated with `xeries` (see [`CITATION.cff`](./CITATION.cff) for full structured metadata):
+
+- **Hierarchical Demand Forecasting XAI (RuleML+RR-Companion 2024)** — Kuti-Kreszács, M., *Optimising Hierarchical Demand Forecasting with Explainable AI: Insights into Key Drivers*, CEUR-WS Vol. 3816 ([ceur-ws.org/Vol-3816](https://ceur-ws.org/Vol-3816/)).
+- **Global Feature Importance for Multi-Series Tree-Based Models (2026)** — Kuti-Kreszács, M., Dioșan, L. S., & Bodó, Z., *Towards Explainable Decision Support in Demand Forecasting: Global Feature Importance for Multi-Series Tree-Based Models*, *Acta Universitatis Sapientiae, Informatica*, 18(1), 13 ([DOI: 10.1007/s44427-026-00022-x](https://doi.org/10.1007/s44427-026-00022-x)); companion dataset on Figshare ([DOI: 10.6084/m9.figshare.28630484](https://doi.org/10.6084/m9.figshare.28630484)).
+- **Beyond Global Averages (2026)** — Kuti-Kreszács, M., *Beyond Global Averages: Per-Series Conditional Permutation Importance for Explaining Heterogeneous Effects in Global Forecasting Models* ([mkk-phd-work/beyond-global-averages](https://github.com/mkk-phd-work/beyond-global-averages)).
+- **Transient Feature Interactions via SHAP-IQ (ICCCI 2026)** — Kuti-Kreszács, M., & Dioșan, L., *Uncovering Transient Feature Interactions in Multi-Series Forecasting via Shapley Interaction Quantification*, Springer LNCS Vol. 16909 ([DOI: 10.1007/978-3-032-36871-3_26](https://doi.org/10.1007/978-3-032-36871-3_26)).
+
 This project is informed by the following techniques and references:
 
 - **Conditional Subgroup Permutation Feature Importance** (cs-PFI)

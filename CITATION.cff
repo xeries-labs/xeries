@@ -2,13 +2,14 @@ cff-version: 1.2.0
 message: "If you use xeries, please cite it using the metadata below."
 title: "xeries: Time Series eXplainability for Forecasting"
 type: software
+version: "0.2.1"
 authors:
   - family-names: "Kuti-Kreszács"
     given-names: "Mátyás"
     email: "kutikmatyas@gmail.com"
     orcid: "https://orcid.org/0009-0004-4997-2000"
-repository-code: "https://github.com/thec0dewriter/xeries"
-url: "https://github.com/thec0dewriter/xeries"
+repository-code: "https://github.com/xeries-labs/xeries"
+url: "https://github.com/xeries-labs/xeries"
 license: "MIT"
 doi: "10.5281/zenodo.19482748"
 keywords:
@@ -21,3 +22,71 @@ keywords:
   - machine-learning
   - multi-series
   - skforecast
+references:
+  - type: conference-paper
+    title: "Optimising Hierarchical Demand Forecasting with Explainable AI: Insights into Key Drivers"
+    authors:
+      - family-names: "Kuti-Kreszács"
+        given-names: "Mátyás"
+        orcid: "https://orcid.org/0009-0004-4997-2000"
+    collection-title: "Companion Proceedings of the 8th International Joint Conference on Rules and Reasoning (RuleML+RR-Companion 2024)"
+    publisher:
+      name: "CEUR-WS.org"
+    volume: 3816
+    year: 2024
+    url: "https://ceur-ws.org/Vol-3816/"
+  - type: article
+    title: "Towards Explainable Decision Support in Demand Forecasting: Global Feature Importance for Multi-Series Tree-Based Models"
+    authors:
+      - family-names: "Kuti-Kreszács"
+        given-names: "Mátyás"
+        orcid: "https://orcid.org/0009-0004-4997-2000"
+      - family-names: "Dioșan"
+        given-names: "Laura Silvia"
+      - family-names: "Bodó"
+        given-names: "Zalán"
+    journal: "Acta Universitatis Sapientiae, Informatica"
+    volume: 18
+    issue: 1
+    start: 13
+    year: 2026
+    month: 3
+    publisher:
+      name: "Springer Nature"
+    doi: "10.1007/s44427-026-00022-x"
+  - type: dataset
+    title: "Synthetic time series for multi series demand forecasting"
+    authors:
+      - family-names: "Kuti-Kreszács"
+        given-names: "Mátyás"
+        orcid: "https://orcid.org/0009-0004-4997-2000"
+    publisher:
+      name: "Figshare"
+    year: 2025
+    month: 3
+    doi: "10.6084/m9.figshare.28630484"
+    url: "https://figshare.com/articles/dataset/Synthetic_time_series_for_multi_series_demand_forecasting/28630484"
+  - type: unpublished
+    title: "Beyond Global Averages: Per-Series Conditional Permutation Importance for Explaining Heterogeneous Effects in Global Forecasting Models"
+    authors:
+      - family-names: "Kuti-Kreszács"
+        given-names: "Mátyás"
+        orcid: "https://orcid.org/0009-0004-4997-2000"
+    year: 2026
+    repository-code: "https://github.com/mkk-phd-work/beyond-global-averages"
+    url: "https://github.com/mkk-phd-work/beyond-global-averages"
+  - type: conference-paper
+    title: "Uncovering Transient Feature Interactions in Multi-Series Forecasting via Shapley Interaction Quantification"
+    authors:
+      - family-names: "Kuti-Kreszács"
+        given-names: "Mátyás"
+        orcid: "https://orcid.org/0009-0004-4997-2000"
+      - family-names: "Dioșan"
+        given-names: "Laura"
+    collection-title: "Computational Collective Intelligence: 18th International Conference, ICCCI 2026, Proceedings, Part II"
+    publisher:
+      name: "Springer"
+    volume: 16909
+    year: 2026
+    isbn: "978-3-032-36870-6"
+    doi: "10.1007/978-3-032-36871-3_26"
