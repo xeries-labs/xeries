@@ -56,6 +56,7 @@ This repo contains both kinds:
 | Spec ID | Title | Status |
 | --- | --- | --- |
 | [`008-shapiq-explainer`](./008-shapiq-explainer/spec.md) | `ConditionalSHAPIQ` — any-order Shapley **interactions** via `shapiq` (TreeSHAP-IQ for tree ensembles, fallback `TabularExplainer`). | Active (article-driven — ICCCI 2026 P6) |
+| [`015-grouped-conditional-pfi`](./015-grouped-conditional-pfi/spec.md) | Grouped-feature conditional permutation (`feature_groups`) on `ConditionalPermutationImportance` + multi-column `TreePartitioner` + `r2`/`random_state=0` fixes (P4). | Active |
 
 See `.specify/memory/roadmap.md` for the full program roadmap, including
 specs whose Home repo is `xeries-bench` (e.g. `009-interaction-benchmark`).
