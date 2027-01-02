@@ -80,6 +80,7 @@ nav:
       - Plots: howto/plots.md
   - Architecture:
       - Overview: architecture/index.md
+      - "ADR-001: Core Redesign (v0.3.0)": architecture/adr-001-core-redesign.md
       - Core: architecture/core.md
       - Partitioners: architecture/partitioners.md
       - Importance: architecture/importance.md

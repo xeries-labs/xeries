@@ -55,7 +55,8 @@ This repo contains both kinds:
 
 | Spec ID | Title | Status |
 | --- | --- | --- |
-| `008-shapiq-explainer` | `ConditionalSHAPIQ` — any-order Shapley **interactions** via `shapiq` (TreeSHAP-IQ for tree ensembles, fallback `TabularExplainer`). | Planned (active — article-driven) |
+| `008-shapiq-explainer` | `ConditionalSHAPIQ` — any-order Shapley **interactions** via `shapiq` (TreeSHAP-IQ for tree ensembles, fallback `TabularExplainer`). | Consolidated into `020` |
+| [`020-core-architecture-redesign`](./020-core-architecture-redesign/spec.md) | Core 5-layer architecture redesign (`v0.3.0`) — `PanelData`, capability Protocols, `PFIExplainer`/`SHAPExplainer`/`SHAPIQExplainer`, serializable results, FPP3 `SeriesStructure`, slim root + lazy `xeries.viz` (consolidates `008`/`015`/`016`). | Draft (ADR-001 under review) |
 
 See `.specify/memory/roadmap.md` for the full program roadmap, including
 specs whose Home repo is `xeries-bench` (e.g. `009-interaction-benchmark`).

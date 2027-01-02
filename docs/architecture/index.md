@@ -83,6 +83,7 @@ All methods return typed result objects with utility methods:
 
 ## Module Documentation
 
+- [ADR-001: Core Redesign (v0.3.0)](adr-001-core-redesign.md) - Proposed 5-layer architecture redesign (`specs/020-core-architecture-redesign`)
 - [Core Module](core.md) - Base classes and type definitions
 - [Importance Module](importance.md) - Feature importance methods
 - [Hierarchy Module](hierarchy.md) - Hierarchical aggregation
